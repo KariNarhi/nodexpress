@@ -25,6 +25,8 @@ const userSchema = new Schema<IUser>({
   username: {
     type: String,
     required: true,
+    // Creates a unique index, which also stops simultaneous registrations
+    unique: true,
   },
   password: {
     type: String,

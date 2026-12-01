@@ -8,6 +8,15 @@ import { INTEGRATION_DATABASE } from "./databases.ts";
 export class Client {
   /** Session cookie, as `name=value`. */
   cookie = "";
+  /** Address of the app. */
+  base: string;
+
+  /**
+   * @param base - Another server than the shared one
+   */
+  constructor(base: string = inject("baseUrl")) {
+    this.base = base;
+  }
 
   /**
    * Sends a request to the app under test.
@@ -19,7 +28,7 @@ export class Client {
   async request(url: string, init: RequestInit = {}) {
     const headers = new Headers(init.headers);
     if (this.cookie) headers.set("Cookie", this.cookie);
-    const res = await fetch(inject("baseUrl") + url, {
+    const res = await fetch(this.base + url, {
       ...init,
       headers,
       redirect: "manual",

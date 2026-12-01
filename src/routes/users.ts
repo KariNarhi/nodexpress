@@ -3,6 +3,8 @@ import bcrypt from "bcryptjs";
 import { Router, type RequestHandler } from "express";
 import { body, validationResult } from "express-validator";
 import passport, { type AuthenticateOptions } from "passport";
+import { requireStrings } from "../config/input.ts";
+import { loginLimiter, registerLimiter } from "../config/rate-limit.ts";
 import User from "../models/user.ts";
 
 /** Router for everything under `/users`. */
@@ -41,8 +43,14 @@ const registerRules: RequestHandler[] = [
     .withMessage("Passwords do not match"),
 ];
 
-// POST /users/register: validation -> hash -> save -> log in -> home
-router.post("/register", ...registerRules, async (req, res, next) => {
+/** Runs before validation: attempt limit, then field shapes. */
+const registerGuards: RequestHandler[] = [
+  registerLimiter,
+  requireStrings("name", "email", "username", "password", "password2"),
+];
+
+// POST /users/register: guards -> validation -> hash -> save -> log in -> home
+router.post("/register", ...registerGuards, ...registerRules, async (req, res, next) => {
   const errors = validationResult(req);
 
   if (!errors.isEmpty()) {
@@ -59,7 +67,17 @@ router.post("/register", ...registerRules, async (req, res, next) => {
       password: await bcrypt.hash(password, 10),
     });
 
-    await newUser.save();
+    try {
+      await newUser.save();
+    } catch (err) {
+      // 11000: the unique index refused it, because someone took the name
+      // between the validation above and this save
+      if ((err as { code?: number }).code !== 11000) throw err;
+      res.render("register", {
+        errors: [{ msg: "Username is already taken" }],
+      });
+      return;
+    }
     // Log the new user in right away. Passport starts a new session;
     // keepSessionInfo copies the old session's data (such as the CSRF token)
     req.login(newUser, { session: true, keepSessionInfo: true }, (err) => {
@@ -92,10 +110,15 @@ const loginOptions: AuthenticateOptions = {
   keepSessionInfo: true,
 };
 
-// POST /users/login: runs the strategy in config/passport.ts
-router.post("/login", (req, res, next) => {
-  passport.authenticate("local", loginOptions)(req, res, next);
-});
+// POST /users/login: guards, then the strategy in config/passport.ts
+router.post(
+  "/login",
+  ...loginLimiter,
+  requireStrings("username", "password"),
+  (req, res, next) => {
+    passport.authenticate("local", loginOptions)(req, res, next);
+  }
+);
 
 // POST /users/logout: a POST, so that it needs the CSRF token
 router.post("/logout", (req, res, next) => {

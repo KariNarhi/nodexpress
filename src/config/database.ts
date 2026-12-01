@@ -5,22 +5,22 @@ import mongoose from "mongoose";
 const database =
   process.env.MONGO_URI || "mongodb://localhost:27017/nodexpressDB";
 
+// Query filters built from request data cannot smuggle in operators like $ne
+mongoose.set("sanitizeFilter", true);
+
 /**
- * Connects Mongoose to MongoDB and logs the outcome. Does not wait: Mongoose
- * buffers queries made before the connection is open.
+ * Connects Mongoose to MongoDB.
+ *
+ * @returns Resolves once connected
+ * @throws If no server can be reached within 10 seconds
  */
-export default function setupDatabase(): void {
-  // Start connecting; the shared connection object reports progress
-  mongoose.connect(database);
-  const db = mongoose.connection;
-
-  // Logged once. The tests wait for this line before sending requests
-  db.once("open", () => {
-    console.log("Connected to MongoDB");
-  });
-
-  // Later connection errors are logged, not thrown
-  db.on("error", (err) => {
+export default async function setupDatabase(): Promise<void> {
+  // Errors after the first connection are logged, not thrown
+  mongoose.connection.on("error", (err) => {
     console.log(err);
   });
+
+  await mongoose.connect(database, { serverSelectionTimeoutMS: 10_000 });
+  // The tests wait for this line before sending requests
+  console.log("Connected to MongoDB");
 }

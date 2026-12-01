@@ -35,6 +35,37 @@ describe("flash messages", () => {
     expect(req.flash()).toEqual({});
   });
 
+  it("saves a queued message before redirecting", () => {
+    const calls: string[] = [];
+    let finishSave = () => {};
+    const req = {
+      session: {
+        save: (done: () => void) => {
+          calls.push("save");
+          finishSave = done;
+        },
+      },
+    } as unknown as Request;
+    const res = {
+      redirect: (url: string) => calls.push(`redirect ${url}`),
+    } as unknown as Response;
+    flashMessages(req, res, vi.fn());
+
+    req.flash("success", "one");
+    res.redirect("/next");
+    expect(calls).toEqual(["save"]);
+    finishSave();
+    expect(calls).toEqual(["save", "redirect /next"]);
+  });
+
+  it("redirects at once without a message", () => {
+    const redirect = vi.fn();
+    const res = { redirect } as unknown as Response;
+    flashMessages({ session: {} } as Request, res, vi.fn());
+    res.redirect("/next");
+    expect(redirect).toHaveBeenCalledWith("/next");
+  });
+
   it("does not touch the session when there is nothing to read", () => {
     const req = setup();
     req.flash();

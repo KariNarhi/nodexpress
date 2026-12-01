@@ -25,12 +25,14 @@ export function freePort(): Promise<number> {
  *
  * @param port - Port for the app
  * @param database - MongoDB connection string for the app
+ * @param env - Extra environment variables
  * @returns The running process; the caller must `kill()` it
  * @throws If the app is not ready within 10 seconds
  */
 export function startServer(
   port: number,
-  database: string
+  database: string,
+  env: NodeJS.ProcessEnv = {}
 ): Promise<ChildProcess> {
   const child = spawn(process.execPath, ["src/app.ts"], {
     cwd: root,
@@ -40,6 +42,10 @@ export function startServer(
       PORT: String(port),
       MONGO_URI: database,
       SESSION_SECRET: "test-secret",
+      // The tests register and fail logins far more often than real visitors
+      LOGIN_RATE_LIMIT: "1000",
+      REGISTER_RATE_LIMIT: "1000",
+      ...env,
     },
   });
   let output = "";

@@ -13,6 +13,9 @@ A simple exercise using Node, Express and MongoDB: a server-rendered (EJS) artic
 - `npm run typecheck` — `tsc` only checks types; Node strips them at runtime without checking, so run this after changes.
 - MongoDB must be reachable at `MONGO_URI` (default `mongodb://localhost:27017/nodexpressDB`).
 - `SESSION_SECRET` is required when `NODE_ENV=production`; otherwise a development secret is used with a warning.
+- `npm run build` compiles to `dist/` (`tsconfig.build.json`); `npm run start:prod` runs it. `views/` and `public/` are read from the project root by both `src/` and `dist/`.
+- `Dockerfile` and `docker-compose.yml` have never been built or run.
+
 ## Testing
 
 - `npm test` — Vitest (`vitest.config.ts`): the `unit` project (`src/config/`, no database) and the `integration` project, which starts the real app and calls it over HTTP. `npm run test:unit` and `npm run test:watch` also exist.
@@ -33,7 +36,7 @@ Because Node only strips types: relative imports need the `.ts` extension, type-
 
 `src/app.ts` wires everything: DB connection (`config/database.ts`), middleware, the Passport strategy (`config/passport.ts`), the `/` article list, and the `routes/articles.ts` and `routes/users.ts` routers (paths relative to `src/`). Additions to `req`, `res.locals`, the session and `Express.User` are declared in `src/types/global.d.ts`. There is no controller or service layer; route handlers use the Mongoose models directly.
 
-Middleware order matters: body parsers → session → flash → CSRF → Passport. A middleware after Passport sets `res.locals.user`, which `views/partials/header.ejs` and `views/article.ejs` use to decide what to show.
+The server connects to MongoDB before listening. Middleware order matters: security headers and `/health` → body parser (forms only) → static → session (stored in MongoDB) → flash → CSRF → Passport → routes → 404 and error handler (`config/errors.ts`). A middleware after Passport sets `res.locals.user`, which `views/partials/header.ejs` and `views/article.ejs` use to decide what to show.
 
 Each page in `views/` includes `partials/header` and `partials/footer`; there is no layout engine. EJS throws on undefined variables, so read optional values as `locals.x`. Output data with `<%= %>` inside quoted attributes; `<%- %>` is only for `include`.
 
@@ -53,6 +56,13 @@ Route handlers are `async` without `try/catch`: Express 5 sends rejected promise
 Bootstrap 5.3 CSS (no Bootstrap JS) and the Bebas Neue and Poppins fonts come from jsDelivr, pinned with `integrity` hashes in `partials/header.ejs`; recompute a hash when changing a version.
 
 `public/css/gta-vi-theme.css` is a portable theme (`app-body`, `app-nav`, `app-title`, `app-input`, `btn-suggest` for primary and `btn-clear` for secondary actions); leave it generic. App-specific styles go in `public/css/style.css`, which loads last. Put page content in an `app-panel` so text stays readable on the gradient. Tests rely on the button texts and on the markup of article links and alerts.
+
+## Production behaviour
+
+- Sessions are saved asynchronously, and `express-session` sends headers before saving finishes. `config/flash.ts` therefore saves before redirecting when a message is queued; a handler that changes the session and answers without a redirect must call `req.session.save()` first (see the DELETE route).
+- Don't use express-rate-limit's `skipSuccessfulRequests`: browsers drop redirect responses early and the successes stay counted (`config/rate-limit.ts`). Tests raise the limits through `LOGIN_RATE_LIMIT` / `REGISTER_RATE_LIMIT`.
+- Mongoose runs with `sanitizeFilter`; a query that needs operators such as `$ne` must wrap them in `mongoose.trusted()`.
+- Use `sendError()` for error pages, and `sendStatus` only for `req.xhr`.
 
 ## Authorization
 

@@ -1,0 +1,32 @@
+# Local trial of a production setup: the app and MongoDB. Not yet tried.
+# SESSION_SECRET=... docker compose up --build
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      MONGO_URI: mongodb://mongo:27017/nodexpressDB
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET, for example in .env}
+      # There is no HTTPS here. Remove this line behind a TLS proxy, and set
+      # TRUST_PROXY to the number of proxies.
+      COOKIE_SECURE: "false"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: unless-stopped
+
+  mongo:
+    image: mongo:9
+    # No published port: only the app can reach the database
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  mongo-data:

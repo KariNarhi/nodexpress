@@ -1,0 +1,10 @@
+node_modules
+dist
+tests
+reports
+test-results
+.git
+.env
+.env.*
+*.log
+CLAUDE.md

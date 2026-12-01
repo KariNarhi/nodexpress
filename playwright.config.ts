@@ -36,6 +36,7 @@ export default defineConfig({
       MONGO_URI: BROWSER_DATABASE,
       SESSION_SECRET: "test-secret",
       NODE_ENV: "test",
+      REGISTER_RATE_LIMIT: "1000",
     },
   },
 });

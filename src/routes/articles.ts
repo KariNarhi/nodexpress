@@ -7,6 +7,7 @@
 import { Router, type RequestHandler } from "express";
 import { body, validationResult } from "express-validator";
 import mongoose from "mongoose";
+import { sendError } from "../config/errors.ts";
 import Article from "../models/article.ts";
 import User from "../models/user.ts";
 
@@ -99,18 +100,28 @@ router.post(
 
 // DELETE /articles/:id: called by `fetch` in public/js/main.js, not by a form.
 // The flash message is stored now and shown when the script then loads "/".
-router.delete("/:id", ensureAuthenticated, loadOwnArticle, async (req, res) => {
-  await Article.deleteOne({ _id: req.article!._id });
-  req.flash("success", "Article deleted");
-  res.send("Success");
-});
+router.delete(
+  "/:id",
+  ensureAuthenticated,
+  loadOwnArticle,
+  async (req, res, next) => {
+    await Article.deleteOne({ _id: req.article!._id });
+    req.flash("success", "Article deleted");
+    // As with redirects (config/flash.ts): save before answering, because the
+    // script loads the home page as soon as the answer starts to arrive
+    req.session.save((err) => {
+      if (err) return next(err);
+      res.send("Success");
+    });
+  }
+);
 
 // GET /articles/:id: public page. Registered after "/add" so that "add" is
 // not taken for an id
 router.get("/:id", async (req, res) => {
   const article = await findArticle(req.params.id);
   if (!article) {
-    res.sendStatus(404);
+    sendError(res, 404);
     return;
   }
   // Look up the author's name; their account may no longer exist
@@ -167,7 +178,11 @@ async function loadOwnArticle(
 ): Promise<void> {
   const article = await findArticle(req.params.id);
   if (!article) {
-    res.sendStatus(404);
+    if (req.xhr) {
+      res.sendStatus(404);
+      return;
+    }
+    sendError(res, 404);
     return;
   }
   // Both are id strings

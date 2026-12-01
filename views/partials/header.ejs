@@ -19,16 +19,7 @@
 <!DOCTYPE html>
 <html lang="en" data-bs-theme="dark">
   <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>NodExpress</title>
-    <%# Order matters: Bootstrap, fonts, theme, then app styles that override. The integrity hash makes the browser reject a changed file. -%>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bebas-neue@5.3.0/400.css" integrity="sha384-b5SHXe+7fLnWWoC9fNG1lvkOz1ce7+apIUesi5lYGRz4Wy6UlPDTyN7z+K9JFAqh" crossorigin="anonymous">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/poppins@5.3.0/400.css" integrity="sha384-JO5z+PAALX7Of3JpenUPCXDK+ydTWGQph/+Hhg2Ec84Gtf+na/6mI2SEOn4YyRAW" crossorigin="anonymous">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/poppins@5.3.0/600.css" integrity="sha384-o9CfO4P26vqm3loSjHgc/1MkDoxd/GNtga9j4cYmjhY6E92o/t0ZHq4wYXgORnOF" crossorigin="anonymous">
-    <link rel="stylesheet" href="/css/gta-vi-theme.css">
-    <link rel="stylesheet" href="/css/style.css">
+    <%- include("head") %>
   </head>
   <body class="app-body">
     <%# Navigation: the links depend on whether someone is logged in -%>

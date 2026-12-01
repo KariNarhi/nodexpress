@@ -11,6 +11,8 @@ A small server-rendered article app built with Node.js, Express and MongoDB. Vis
 - Server-side form validation
 - A responsive, GTA VI-inspired "Vice City" design
 - Hashed passwords, CSRF protection and a strict Content-Security-Policy
+- Rate limits on login and registration
+- A production build, a health check, error pages and clean shutdown
 
 ## Tech stack
 
@@ -52,6 +54,10 @@ All settings are optional environment variables.
 | `MONGO_URI`      | `mongodb://localhost:27017/nodexpressDB` | MongoDB connection string                                            |
 | `SESSION_SECRET` | a development value, with a warning      | Signs the session cookie. **Required in production**                 |
 | `NODE_ENV`       | not set                                  | With `production`, the app refuses to start without `SESSION_SECRET` |
+| `COOKIE_SECURE`       | `true` in production                     | Send the session cookie over HTTPS only                              |
+| `TRUST_PROXY`         | `0`                                      | Number of reverse proxies in front of the app                        |
+| `LOGIN_RATE_LIMIT`    | `10`                                     | Failed logins per IP in 15 minutes                                   |
+| `REGISTER_RATE_LIMIT` | `20`                                     | Registration attempts per IP in an hour                              |
 
 For example:
 
@@ -65,6 +71,8 @@ PORT=4000 SESSION_SECRET="a long random string" npm start
 | ------------------------ | -------------------------------------------------------- |
 | `npm start`              | Starts the app                                           |
 | `npm run dev`            | Starts the app and restarts it on changes                |
+| `npm run build`          | Compiles the app into `dist/`                            |
+| `npm run start:prod`     | Starts the built app in production mode                  |
 | `npm run typecheck`      | Checks types. Node does not do this when it runs the app |
 | `npm test`               | Runs the Vitest unit and integration tests               |
 | `npm run test:unit`      | Runs only the unit tests                                 |
@@ -73,6 +81,28 @@ PORT=4000 SESSION_SECRET="a long random string" npm start
 | `npm run test:all`       | Runs Vitest and then Playwright                          |
 | `npm run report:vitest`  | Serves the Vitest HTML report                            |
 | `npm run report:browser` | Opens the Playwright HTML report                         |
+
+## Production
+
+```bash
+npm ci
+npm run build
+SESSION_SECRET="$(openssl rand -hex 32)" npm run start:prod
+```
+
+The built app needs `dist/`, `views/`, `public/`, `package.json`, `package-lock.json` and the production dependencies (`npm ci --omit=dev`). `.env.example` lists the settings; to load them from a file, run `NODE_ENV=production node --env-file=.env dist/app.js`.
+
+- **HTTPS is required.** In production the session cookie is sent only over HTTPS, so logging in does not work over plain HTTP. Put a TLS-terminating proxy in front and set `TRUST_PROXY=1`. For a local trial without HTTPS, set `COOKIE_SECURE=false`.
+- `GET /health` answers `200` when the database is connected and `503` otherwise.
+- The app exits if it cannot reach MongoDB at startup, and shuts down cleanly on `SIGTERM`.
+
+### Docker (untested)
+
+A `Dockerfile` and `docker-compose.yml` are included, but they **have not been built or run**.
+
+```bash
+SESSION_SECRET="$(openssl rand -hex 32)" docker compose up --build
+```
 
 ## Testing
 
@@ -130,7 +160,9 @@ Every POST and DELETE request must include the session's CSRF token.
 
 ## Known limitations
 
-- Sessions are kept in memory: everyone is logged out when the server restarts, and this is not suitable for production.
+- Not deployed anywhere. Still missing for real use: TLS termination, log collection, monitoring and database backups.
+- Rate limit counts are kept in memory, so each server instance counts separately.
+- The Docker files are untested.
 - The page styling needs network access, because Bootstrap's CSS and the fonts (Bebas Neue, Poppins) come from the jsDelivr CDN.
 - There is no linter or CI setup.
 

@@ -1,0 +1,19 @@
+<%#
+  Error page (src/config/errors.ts). Stands alone, without the navbar, so it
+  needs no session. Receives: status, message.
+-%>
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+  <head>
+    <%- include("partials/head") %>
+  </head>
+  <body class="app-body">
+    <main class="container app-main">
+      <section class="app-panel app-panel-narrow text-center">
+        <h1 class="app-title"><%= status %></h1>
+        <p><%= message %></p>
+        <a class="btn btn-clear" href="/">Home</a>
+      </section>
+    </main>
+  </body>
+</html>
