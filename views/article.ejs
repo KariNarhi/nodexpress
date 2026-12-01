@@ -1,0 +1,33 @@
+<%#
+  One article. Rendered by GET /articles/:id.
+  Receives: article, author (the author's name).
+-%>
+<%- include("partials/header") %>
+      <article class="app-panel">
+        <h1 class="app-title"><%= article.title %></h1>
+        <p class="article-byline">Written by <%= author %></p>
+        <%# Escaped output; CSS (white-space: pre-line) keeps the line breaks -%>
+        <p class="article-body"><%= article.body %></p>
+        <hr>
+        <div class="app-actions">
+          <a class="btn btn-clear" href="/">Menu</a>
+          <%# Author only. This hides the buttons; the server checks ownership itself -%>
+          <% if (locals.user && locals.user.id === article.author) { %>
+          <a class="btn btn-suggest" href="/articles/edit/<%= article._id %>">Edit</a>
+          <%# data- attributes pass the id and CSRF token to public/js/main.js -%>
+          <button class="btn btn-danger delete-article ms-auto" type="button" data-id="<%= article._id %>" data-csrf="<%= csrfToken() %>">Delete</button>
+          <% } %>
+        </div>
+      </article>
+      <% if (locals.user && locals.user.id === article.author) { %>
+      <%# Hidden until main.js calls showModal() -%>
+      <dialog id="delete-dialog">
+        <p>Delete "<%= article.title %>"? This can't be undone.</p>
+        <p class="delete-error text-danger" hidden></p>
+        <div class="app-actions justify-content-end">
+          <button class="btn btn-clear cancel-delete" type="button">Cancel</button>
+          <button class="btn btn-danger confirm-delete" type="button">Delete</button>
+        </div>
+      </dialog>
+      <% } %>
+<%- include("partials/footer") %>

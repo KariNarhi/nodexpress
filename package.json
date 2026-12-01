@@ -2,23 +2,44 @@
   "name": "nodexpress",
   "version": "1.0.0",
   "description": "Node, Express & MongoDB exercise",
-  "main": "app.js",
+  "main": "src/app.ts",
   "scripts": {
-    "start": "node app"
+    "start": "node src/app.ts",
+    "dev": "node --watch src/app.ts",
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:watch": "vitest",
+    "test:browser": "playwright test",
+    "test:all": "npm test && npm run test:browser",
+    "report:vitest": "vite preview --outDir reports/vitest",
+    "report:browser": "playwright show-report reports/playwright"
   },
   "author": "Kari Närhi",
   "license": "MIT",
   "dependencies": {
-    "bcryptjs": "^2.4.3",
-    "body-parser": "^1.20.1",
-    "connect-flash": "^0.1.1",
-    "express": "^4.21.2",
-    "express-messages": "^1.0.1",
-    "express-session": "^1.17.1",
-    "express-validator": "^7.0.1",
-    "mongoose": "^8.8.3",
-    "passport": "^0.6.0",
-    "passport-local": "^1.0.0",
-    "pug": "^3.0.3"
+    "bcryptjs": "^3.0.3",
+    "ejs": "^7.0.2",
+    "express": "^5.3.0",
+    "express-session": "^1.19.0",
+    "express-validator": "^7.3.2",
+    "mongoose": "^9.13.1",
+    "passport": "^0.7.0",
+    "passport-local": "^1.0.0"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "type": "module",
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/express": "^5.0.6",
+    "@types/express-session": "^1.19.0",
+    "@types/node": "^24.19.4",
+    "@types/passport": "^1.0.17",
+    "@types/passport-local": "^1.0.38",
+    "@vitest/ui": "^5.1.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }

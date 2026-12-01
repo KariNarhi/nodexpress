@@ -1,0 +1,23 @@
+<%#
+  New article form. Rendered by GET /articles/add, and again by the POST if
+  validation fails. Receives: title, optionally errors.
+-%>
+<%- include("partials/header") %>
+      <section class="app-panel">
+        <h1 class="app-title"><%= title %></h1>
+        <form method="POST" action="/articles/add">
+          <%# Every POST form needs the CSRF token -%>
+          <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+          <%# Each input's name becomes a property of req.body -%>
+          <div class="mb-3">
+            <label class="form-label" for="title">Title:</label>
+            <input class="form-control app-input" id="title" name="title" type="text">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="body">Body:</label>
+            <textarea class="form-control app-input" id="body" name="body" rows="8"></textarea>
+          </div>
+          <input class="btn btn-suggest mt-2" type="submit" value="Submit">
+        </form>
+      </section>
+<%- include("partials/footer") %>

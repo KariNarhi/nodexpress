@@ -1,0 +1,76 @@
+<%#
+  header.ejs: the top of every page. Each view includes this first and
+  footer.ejs last; together they form the layout.
+
+  EJS code sits between angle brackets with percent signs. The character just
+  inside a tag decides what it does:
+    nothing   run JavaScript (if, for); prints nothing
+    =         print a value with HTML escaped: safe for user data
+    -         print raw HTML: used here only for include()
+    #         a comment like this one; never sent to the browser
+  A "-" just before the closing percent sign removes the following line break.
+
+  Values available everywhere (res.locals, set in src/app.ts):
+    locals.user    the logged in user, or null
+    getFlash()     one-time messages
+    csrfToken()    token that forms must send back
+  Optional values are read as locals.x, because EJS throws on unknown names.
+-%>
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>NodExpress</title>
+    <%# Order matters: Bootstrap, fonts, theme, then app styles that override. The integrity hash makes the browser reject a changed file. -%>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bebas-neue@5.3.0/400.css" integrity="sha384-b5SHXe+7fLnWWoC9fNG1lvkOz1ce7+apIUesi5lYGRz4Wy6UlPDTyN7z+K9JFAqh" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/poppins@5.3.0/400.css" integrity="sha384-JO5z+PAALX7Of3JpenUPCXDK+ydTWGQph/+Hhg2Ec84Gtf+na/6mI2SEOn4YyRAW" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/poppins@5.3.0/600.css" integrity="sha384-o9CfO4P26vqm3loSjHgc/1MkDoxd/GNtga9j4cYmjhY6E92o/t0ZHq4wYXgORnOF" crossorigin="anonymous">
+    <link rel="stylesheet" href="/css/gta-vi-theme.css">
+    <link rel="stylesheet" href="/css/style.css">
+  </head>
+  <body class="app-body">
+    <%# Navigation: the links depend on whether someone is logged in -%>
+    <nav class="navbar navbar-expand app-nav">
+      <div class="container-fluid">
+        <a class="navbar-brand" href="/">NodExpress</a>
+        <ul class="navbar-nav me-auto">
+          <li class="nav-item">
+            <a class="nav-link" href="/">Home</a>
+          </li>
+          <%# Plain tags around HTML: the block is printed only if the condition holds -%>
+          <% if (locals.user) { %>
+          <li class="nav-item">
+            <a class="nav-link" href="/articles/add">Add Article</a>
+          </li>
+          <% } %>
+        </ul>
+        <ul class="navbar-nav">
+          <% if (locals.user) { %>
+          <li class="nav-item">
+            <%# Logout changes state, so it is a POST form with a CSRF token -%>
+            <form class="mb-0" method="POST" action="/users/logout">
+              <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+              <button class="btn btn-link nav-link" type="submit">Logout</button>
+            </form>
+          </li>
+          <% } else { %>
+          <li class="nav-item">
+            <a class="nav-link" href="/users/register">Register</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="/users/login">Login</a>
+          </li>
+          <% } %>
+        </ul>
+      </div>
+    </nav>
+    <%# main stays open here; footer.ejs closes it -%>
+    <main class="container app-main">
+      <%# Flash messages: include() inserts partials/messages.ejs -%>
+      <%- include("messages") %>
+      <%# Validation errors passed to res.render(); "?? []" covers pages without any -%>
+      <% for (const error of locals.errors ?? []) { %>
+      <div class="alert alert-danger alert-dismissible"><%= error.msg %><button class="btn-close" type="button" aria-label="Close"></button></div>
+      <% } %>

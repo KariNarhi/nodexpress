@@ -1,0 +1,19 @@
+<%#
+  Home page. Rendered by GET / (src/app.ts).
+  Receives: title, articles (all of them).
+-%>
+<%- include("partials/header") %>
+      <h1 class="app-title"><%= title %></h1>
+      <%# Empty state -%>
+      <% if (articles.length === 0) { %>
+      <p class="app-panel">No articles yet.</p>
+      <% } %>
+      <ul class="article-list">
+        <%# One list item per article, linking to its page -%>
+        <% for (const article of articles) { %>
+        <li>
+          <a href="/articles/<%= article._id %>"><%= article.title %></a>
+        </li>
+        <% } %>
+      </ul>
+<%- include("partials/footer") %>

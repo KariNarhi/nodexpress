@@ -1,0 +1,19 @@
+<%# Login form. Submits to POST /users/login, where Passport checks it -%>
+<%- include("partials/header") %>
+      <section class="app-panel app-panel-narrow">
+        <h1 class="app-title">Login</h1>
+        <form method="POST" action="/users/login">
+          <%# Every POST form needs the CSRF token -%>
+          <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+          <div class="mb-3">
+            <label class="form-label" for="username">Username:</label>
+            <input class="form-control app-input" id="username" name="username" type="text">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="password">Password:</label>
+            <input class="form-control app-input" id="password" name="password" type="password">
+          </div>
+          <input class="btn btn-suggest w-100 mt-2" type="submit" value="Submit">
+        </form>
+      </section>
+<%- include("partials/footer") %>
